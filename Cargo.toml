@@ -1,0 +1,62 @@
+[package]
+name = "torch-world"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+description = "Runs one offline singleplayer Minecraft world in-process on SteelMC, behind a C interface"
+publish = false
+
+[workspace]
+
+[lib]
+name = "torch_world"
+crate-type = ["cdylib"]
+
+[dependencies]
+steel-core = { path = "../SteelMC/steel-core", default-features = false, features = [
+    "external-worldgen-data",
+    "external-structure-data",
+] }
+steel-login = { path = "../SteelMC/steel-login", default-features = false }
+steel-registry = { path = "../SteelMC/steel-registry", default-features = false }
+steel-utils = { path = "../SteelMC/steel-utils", default-features = false }
+steel-worldgen = { path = "../SteelMC/steel-worldgen", default-features = false }
+
+tokio = { version = "1.53.1", features = [
+    "macros",
+    "net",
+    "rt-multi-thread",
+    "sync",
+    "io-std",
+    "fs",
+    "io-util",
+    "time",
+    "signal",
+] }
+tokio-util = { version = "0.7.19", features = ["rt"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+log = "0.4.33"
+chrono = "0.4.45"
+text_components = { git = "https://github.com/Steel-Foundation/TextComponents.git", rev = "04d60d0d9c65ab1cb05154105e184d5904e8990b", features = [
+    "custom",
+    "nbt",
+    "serde",
+] }
+
+[profile.release]
+panic = "unwind"
+lto = "thin"
+
+[profile.dev]
+debug = 0
+
+[profile.dev.package.steel-worldgen]
+opt-level = 3
+debug-assertions = false
+overflow-checks = false
+
+[profile.dev.package.steel-math]
+opt-level = 3
+debug-assertions = false
+overflow-checks = false
