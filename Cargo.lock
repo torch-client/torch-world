@@ -1164,6 +1164,7 @@ dependencies = [
 [[package]]
 name = "steel-core"
 version = "0.15.3+mc26.2"
+source = "git+https://github.com/xpncvr/SteelMC?rev=0d656e7e03877b783da10fcb771de6f753765c6e#0d656e7e03877b783da10fcb771de6f753765c6e"
 dependencies = [
  "arc-swap",
  "base64",
@@ -1212,6 +1213,7 @@ dependencies = [
 [[package]]
 name = "steel-login"
 version = "0.15.3+mc26.2"
+source = "git+https://github.com/xpncvr/SteelMC?rev=0d656e7e03877b783da10fcb771de6f753765c6e#0d656e7e03877b783da10fcb771de6f753765c6e"
 dependencies = [
  "base64",
  "crossbeam",
@@ -1234,6 +1236,7 @@ dependencies = [
 [[package]]
 name = "steel-macros"
 version = "0.15.3+mc26.2"
+source = "git+https://github.com/xpncvr/SteelMC?rev=0d656e7e03877b783da10fcb771de6f753765c6e#0d656e7e03877b783da10fcb771de6f753765c6e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1243,10 +1246,12 @@ dependencies = [
 [[package]]
 name = "steel-math"
 version = "0.15.3+mc26.2"
+source = "git+https://github.com/xpncvr/SteelMC?rev=0d656e7e03877b783da10fcb771de6f753765c6e#0d656e7e03877b783da10fcb771de6f753765c6e"
 
 [[package]]
 name = "steel-protocol"
 version = "0.15.3+mc26.2"
+source = "git+https://github.com/xpncvr/SteelMC?rev=0d656e7e03877b783da10fcb771de6f753765c6e#0d656e7e03877b783da10fcb771de6f753765c6e"
 dependencies = [
  "aes",
  "cfb8",
@@ -1271,6 +1276,7 @@ dependencies = [
 [[package]]
 name = "steel-registry"
 version = "0.15.3+mc26.2"
+source = "git+https://github.com/xpncvr/SteelMC?rev=0d656e7e03877b783da10fcb771de6f753765c6e#0d656e7e03877b783da10fcb771de6f753765c6e"
 dependencies = [
  "bitflags",
  "flate2",
@@ -1296,6 +1302,7 @@ dependencies = [
 [[package]]
 name = "steel-utils"
 version = "0.15.3+mc26.2"
+source = "git+https://github.com/xpncvr/SteelMC?rev=0d656e7e03877b783da10fcb771de6f753765c6e#0d656e7e03877b783da10fcb771de6f753765c6e"
 dependencies = [
  "bitflags",
  "crc32c",
@@ -1329,6 +1336,7 @@ dependencies = [
 [[package]]
 name = "steel-worldgen"
 version = "0.15.3+mc26.2"
+source = "git+https://github.com/xpncvr/SteelMC?rev=0d656e7e03877b783da10fcb771de6f753765c6e#0d656e7e03877b783da10fcb771de6f753765c6e"
 dependencies = [
  "glam",
  "proc-macro2",

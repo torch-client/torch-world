@@ -5,8 +5,9 @@ in-memory pipe instead of a socket. Design inspired from [PommeMC](https://githu
 
 ## Building
 
-SteelMC is expected beside this crate (`../SteelMC`); a release pins the public
-repository by git and revision instead.
+SteelMC comes from the public fork at
+[xpncvr/SteelMC](https://github.com/xpncvr/SteelMC), pinned by revision in
+`Cargo.toml`; cargo fetches it.
 
 ```sh
 cargo build --release

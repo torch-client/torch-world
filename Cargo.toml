@@ -13,14 +13,14 @@ name = "torch_world"
 crate-type = ["cdylib"]
 
 [dependencies]
-steel-core = { path = "../SteelMC/steel-core", default-features = false, features = [
+steel-core = { git = "https://github.com/xpncvr/SteelMC", rev = "0d656e7e03877b783da10fcb771de6f753765c6e", default-features = false, features = [
     "external-worldgen-data",
     "external-structure-data",
 ] }
-steel-login = { path = "../SteelMC/steel-login", default-features = false }
-steel-registry = { path = "../SteelMC/steel-registry", default-features = false }
-steel-utils = { path = "../SteelMC/steel-utils", default-features = false }
-steel-worldgen = { path = "../SteelMC/steel-worldgen", default-features = false }
+steel-login = { git = "https://github.com/xpncvr/SteelMC", rev = "0d656e7e03877b783da10fcb771de6f753765c6e", default-features = false }
+steel-registry = { git = "https://github.com/xpncvr/SteelMC", rev = "0d656e7e03877b783da10fcb771de6f753765c6e", default-features = false }
+steel-utils = { git = "https://github.com/xpncvr/SteelMC", rev = "0d656e7e03877b783da10fcb771de6f753765c6e", default-features = false }
+steel-worldgen = { git = "https://github.com/xpncvr/SteelMC", rev = "0d656e7e03877b783da10fcb771de6f753765c6e", default-features = false }
 
 tokio = { version = "1.53.1", features = [
     "macros",
