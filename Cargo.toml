@@ -13,14 +13,14 @@ name = "torch_world"
 crate-type = ["cdylib"]
 
 [dependencies]
-steel-core = { git = "https://github.com/xpncvr/SteelMC", rev = "0d656e7e03877b783da10fcb771de6f753765c6e", default-features = false, features = [
+steel-core = { git = "https://github.com/xpncvr/SteelMC", rev = "f639f2de8b0ffc5db52a8e266dcce2c57335dad9", default-features = false, features = [
     "external-worldgen-data",
     "external-structure-data",
 ] }
-steel-login = { git = "https://github.com/xpncvr/SteelMC", rev = "0d656e7e03877b783da10fcb771de6f753765c6e", default-features = false }
-steel-registry = { git = "https://github.com/xpncvr/SteelMC", rev = "0d656e7e03877b783da10fcb771de6f753765c6e", default-features = false }
-steel-utils = { git = "https://github.com/xpncvr/SteelMC", rev = "0d656e7e03877b783da10fcb771de6f753765c6e", default-features = false }
-steel-worldgen = { git = "https://github.com/xpncvr/SteelMC", rev = "0d656e7e03877b783da10fcb771de6f753765c6e", default-features = false }
+steel-login = { git = "https://github.com/xpncvr/SteelMC", rev = "f639f2de8b0ffc5db52a8e266dcce2c57335dad9", default-features = false }
+steel-registry = { git = "https://github.com/xpncvr/SteelMC", rev = "f639f2de8b0ffc5db52a8e266dcce2c57335dad9", default-features = false }
+steel-utils = { git = "https://github.com/xpncvr/SteelMC", rev = "f639f2de8b0ffc5db52a8e266dcce2c57335dad9", default-features = false }
+steel-worldgen = { git = "https://github.com/xpncvr/SteelMC", rev = "f639f2de8b0ffc5db52a8e266dcce2c57335dad9", default-features = false }
 
 tokio = { version = "1.53.1", features = [
     "macros",
