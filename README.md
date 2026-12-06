@@ -6,7 +6,7 @@ in-memory pipe instead of a socket. Design inspired from [PommeMC](https://githu
 ## Building
 
 SteelMC comes from the public fork at
-[xpncvr/SteelMC](https://github.com/xpncvr/SteelMC), pinned by revision in
+[torch-client/SteelMC](https://github.com/torch-client/SteelMC), pinned by revision in
 `Cargo.toml`; cargo fetches it.
 
 ```sh
