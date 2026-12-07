@@ -229,7 +229,7 @@ fn overworld_generator(world_type: Option<&str>) -> Identifier {
     }
 }
 
-fn vanilla_seed(text: &str) -> Option<String> {
+pub(crate) fn vanilla_seed(text: &str) -> Option<String> {
     let text = text.trim();
     if text.is_empty() {
         return None;

@@ -122,6 +122,10 @@ impl World {
                 None
             }
         };
+        #[cfg(target_family = "wasm")]
+        if thread.is_some() {
+            host::spawn_emitter(&shared);
+        }
 
         Self {
             shared,
@@ -216,14 +220,58 @@ fn world_thread(shared: &Arc<Shared>, options: WorldOptions) {
     logger::close();
 }
 
+#[cfg(not(target_family = "wasm"))]
+fn enable_drivers(builder: &mut Builder) -> &mut Builder {
+    builder.enable_all()
+}
+
+#[cfg(target_family = "wasm")]
+fn enable_drivers(builder: &mut Builder) -> &mut Builder {
+    builder.enable_time()
+}
+
+#[cfg(target_family = "wasm")]
+mod host {
+    use std::sync::Arc;
+    use std::thread;
+    use std::time::Duration;
+
+    use super::Shared;
+
+    const EMIT_CHUNK: usize = 64 * 1024;
+    const EMIT_WAIT: Duration = Duration::from_secs(3600);
+
+    #[link(wasm_import_module = "torch_world_host")]
+    unsafe extern "C" {
+        fn emit(ptr: *const u8, len: usize);
+    }
+
+    pub(super) fn spawn_emitter(shared: &Arc<Shared>) {
+        let emitter = Arc::clone(shared);
+        let spawned = thread::Builder::new().name("pipe".to_owned()).spawn(move || {
+            let mut buf = vec![0_u8; EMIT_CHUNK];
+            while let Some(count) = emitter.pipe.read_to_client(&mut buf, EMIT_WAIT) {
+                if count > 0 {
+                    unsafe { emit(buf.as_ptr(), count) };
+                }
+            }
+        });
+        if let Err(error) = spawned {
+            shared.fail(format!("failed to spawn the pipe thread: {error}"));
+            shared.pipe.close_all();
+        }
+    }
+}
+
 fn run_runtimes(shared: &Arc<Shared>, settings: Settings) {
     let worker_threads =
         worker_threads_for_available(settings.runtime_threads, available_worker_threads());
-    let chunk_runtime = match Builder::new_multi_thread()
-        .worker_threads(worker_threads)
-        .thread_name("chunk-worker")
-        .enable_all()
-        .build()
+    let chunk_runtime = match enable_drivers(
+        Builder::new_multi_thread()
+            .worker_threads(worker_threads)
+            .thread_name("chunk-worker"),
+    )
+    .build()
     {
         Ok(runtime) => Arc::new(runtime),
         Err(error) => {
@@ -231,11 +279,12 @@ fn run_runtimes(shared: &Arc<Shared>, settings: Settings) {
             return;
         }
     };
-    let main_runtime = match Builder::new_multi_thread()
-        .worker_threads(worker_threads)
-        .thread_name("main-worker")
-        .enable_all()
-        .build()
+    let main_runtime = match enable_drivers(
+        Builder::new_multi_thread()
+            .worker_threads(worker_threads)
+            .thread_name("main-worker"),
+    )
+    .build()
     {
         Ok(runtime) => runtime,
         Err(error) => {

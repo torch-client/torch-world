@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#define TW_ABI_VERSION 3
+#define TW_ABI_VERSION 4
 
 uint32_t tw_abi_version(void);
 
@@ -47,6 +47,41 @@ void tw_stop(TwWorld *w);
 size_t tw_error(TwWorld *w, uint8_t *buf, size_t cap);
 
 void tw_free(TwWorld *w);
+
+typedef struct TwLocator TwLocator;
+
+enum {
+    TW_LOCATE_PENDING = 0,
+    TW_LOCATE_FOUND = 1,
+    TW_LOCATE_NOT_FOUND = 2,
+    TW_LOCATE_IDLE = 3
+};
+
+enum {
+    TW_DIMENSION_OVERWORLD = 0,
+    TW_DIMENSION_NETHER = 1,
+    TW_DIMENSION_END = 2
+};
+
+typedef struct {
+    int32_t x;
+    int32_t y;
+    int32_t z;
+    uint32_t chunks_checked;
+} TwLocateResult;
+
+TwLocator *tw_locator_new(const uint8_t *options_json, size_t len);
+
+int32_t tw_locate_start(TwLocator *l, const uint8_t *query, size_t len,
+                        uint32_t dimension, int32_t x, int32_t y, int32_t z);
+
+int32_t tw_locate_poll(TwLocator *l, TwLocateResult *out);
+
+void tw_locate_cancel(TwLocator *l);
+
+size_t tw_locator_error(TwLocator *l, uint8_t *buf, size_t cap);
+
+void tw_locator_free(TwLocator *l);
 
 #ifdef __cplusplus
 }

@@ -1,4 +1,5 @@
 mod config;
+mod locator;
 mod logger;
 mod pipe;
 mod world;
@@ -9,9 +10,10 @@ use std::slice;
 use std::time::Duration;
 
 use config::WorldOptions;
+use locator::{Locator, LocatorOptions};
 use world::World;
 
-pub const TW_ABI_VERSION: u32 = 3;
+pub const TW_ABI_VERSION: u32 = 4;
 
 pub struct TwWorld(World);
 
@@ -26,6 +28,28 @@ fn guard<R>(fallback: R, f: impl FnOnce() -> R) -> R {
     panic::catch_unwind(AssertUnwindSafe(f)).unwrap_or(fallback)
 }
 
+pub struct TwLocator(Locator);
+
+#[repr(C)]
+pub struct TwLocateResult {
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+    pub chunks_checked: u32,
+}
+
+unsafe fn bytes<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
+    if len == 0 || ptr.is_null() {
+        &[]
+    } else {
+        unsafe { slice::from_raw_parts(ptr, len) }
+    }
+}
+
+unsafe fn locator<'a>(l: *mut TwLocator) -> Option<&'a Locator> {
+    unsafe { l.as_ref() }.map(|handle| &handle.0)
+}
+
 unsafe fn world<'a>(w: *mut TwWorld) -> Option<&'a World> {
     unsafe { w.as_ref() }.map(|handle| &handle.0)
 }
@@ -33,6 +57,23 @@ unsafe fn world<'a>(w: *mut TwWorld) -> Option<&'a World> {
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_abi_version() -> u32 {
     TW_ABI_VERSION
+}
+
+#[cfg(target_family = "wasm")]
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_alloc(len: usize) -> *mut u8 {
+    let mut buf = Vec::<u8>::with_capacity(len.max(1));
+    let ptr = buf.as_mut_ptr();
+    std::mem::forget(buf);
+    ptr
+}
+
+#[cfg(target_family = "wasm")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_dealloc(ptr: *mut u8, len: usize) {
+    if !ptr.is_null() {
+        drop(unsafe { Vec::from_raw_parts(ptr, 0, len.max(1)) });
+    }
 }
 
 #[unsafe(no_mangle)]
@@ -170,6 +211,104 @@ pub unsafe extern "C" fn tw_free(w: *mut TwWorld) {
     }
 
     let handle = unsafe { Box::from_raw(w) };
+    guard((), move || {
+        handle.0.join();
+        drop(handle);
+    });
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_locator_new(options_json: *const u8, len: usize) -> *mut TwLocator {
+    guard(ptr::null_mut(), || {
+        let options = match LocatorOptions::parse(unsafe { bytes(options_json, len) }) {
+            Ok(options) => options,
+            Err(error) => {
+                log::error!("tw_locator_new: {error}");
+                return ptr::null_mut();
+            }
+        };
+        match Locator::new(options) {
+            Ok(locator) => Box::into_raw(Box::new(TwLocator(locator))),
+            Err(error) => {
+                log::error!("tw_locator_new: {error}");
+                ptr::null_mut()
+            }
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_locate_start(
+    l: *mut TwLocator,
+    query: *const u8,
+    len: usize,
+    dimension: u32,
+    x: i32,
+    y: i32,
+    z: i32,
+) -> i32 {
+    guard(-1, || {
+        let Some(locator) = (unsafe { locator(l) }) else {
+            return -1;
+        };
+        let Ok(query) = std::str::from_utf8(unsafe { bytes(query, len) }) else {
+            return -1;
+        };
+        if locator.start(query, dimension, [x, y, z]) { 0 } else { -1 }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_locate_poll(l: *mut TwLocator, out: *mut TwLocateResult) -> i32 {
+    guard(-1, || {
+        let Some(locator) = (unsafe { locator(l) }) else {
+            return -1;
+        };
+        let (state, found) = locator.poll();
+        if !out.is_null() {
+            unsafe {
+                out.write(TwLocateResult {
+                    x: found.x,
+                    y: found.y,
+                    z: found.z,
+                    chunks_checked: found.chunks_checked,
+                });
+            }
+        }
+        state
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_locate_cancel(l: *mut TwLocator) {
+    guard((), || {
+        if let Some(locator) = unsafe { locator(l) } {
+            locator.cancel();
+        }
+    });
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_locator_error(l: *mut TwLocator, buf: *mut u8, cap: usize) -> usize {
+    guard(0, || {
+        let Some(message) = (unsafe { locator(l) }).and_then(Locator::error) else {
+            return 0;
+        };
+        let bytes = message.as_bytes();
+        if !buf.is_null() && cap > 0 {
+            let n = bytes.len().min(cap);
+            unsafe { ptr::copy_nonoverlapping(bytes.as_ptr(), buf, n) };
+        }
+        bytes.len()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_locator_free(l: *mut TwLocator) {
+    if l.is_null() {
+        return;
+    }
+    let handle = unsafe { Box::from_raw(l) };
     guard((), move || {
         handle.0.join();
         drop(handle);
