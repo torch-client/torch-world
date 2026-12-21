@@ -2,6 +2,7 @@ mod config;
 mod locator;
 mod logger;
 mod pipe;
+mod surface;
 mod world;
 
 use std::panic::{self, AssertUnwindSafe};
@@ -11,9 +12,10 @@ use std::time::Duration;
 
 use config::WorldOptions;
 use locator::{Locator, LocatorOptions};
+use surface::{Poll, Surface, SurfaceOptions, TwSurfacePoint, TwSurfaceTile};
 use world::World;
 
-pub const TW_ABI_VERSION: u32 = 4;
+pub const TW_ABI_VERSION: u32 = 5;
 
 pub struct TwWorld(World);
 
@@ -313,4 +315,111 @@ pub unsafe extern "C" fn tw_locator_free(l: *mut TwLocator) {
         handle.0.join();
         drop(handle);
     });
+}
+
+pub struct TwSurface(Surface);
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_surface_new(options_json: *const u8, len: usize) -> *mut TwSurface {
+    guard(ptr::null_mut(), || {
+        let surface = SurfaceOptions::parse(unsafe { bytes(options_json, len) })
+            .and_then(|options| Surface::new(&options));
+        match surface {
+            Ok(surface) => Box::into_raw(Box::new(TwSurface(surface))),
+            Err(error) => {
+                log::error!("tw_surface_new: {error}");
+                ptr::null_mut()
+            }
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_surface_request(
+    s: *const TwSurface,
+    x: i32,
+    z: i32,
+    step: u32,
+    size: u32,
+) -> i32 {
+    guard(-1, || {
+        let Some(surface) = (unsafe { s.as_ref() }) else {
+            return -1;
+        };
+        if surface.0.request(TwSurfaceTile { x, z, step, size }) { 0 } else { -1 }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_surface_poll(
+    s: *const TwSurface,
+    tile: *mut TwSurfaceTile,
+    out: *mut TwSurfacePoint,
+    cap: usize,
+) -> i32 {
+    guard(-1, || {
+        let Some(surface) = (unsafe { s.as_ref() }) else {
+            return -1;
+        };
+        if tile.is_null() || out.is_null() {
+            return -1;
+        }
+        let polled = surface.0.poll(|points| {
+            let fits = points.len() <= cap;
+            if fits {
+                unsafe { ptr::copy_nonoverlapping(points.as_ptr(), out, points.len()) };
+            }
+            fits
+        });
+        match polled {
+            Poll::Empty => 0,
+            Poll::Ready(done) => {
+                unsafe { tile.write(done) };
+                1
+            }
+            Poll::Failed => -1,
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_surface_error(s: *const TwSurface, buf: *mut u8, cap: usize) -> usize {
+    guard(0, || {
+        let Some(error) = (unsafe { s.as_ref() }).and_then(|surface| surface.0.error()) else {
+            return 0;
+        };
+        if !buf.is_null() {
+            unsafe { ptr::copy_nonoverlapping(error.as_ptr(), buf, error.len().min(cap)) };
+        }
+        error.len()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_surface_biome(
+    s: *const TwSurface,
+    id: u32,
+    buf: *mut u8,
+    cap: usize,
+) -> usize {
+    guard(0, || {
+        if s.is_null() {
+            return 0;
+        }
+        let Some(name) = surface::biome_name(id as usize) else {
+            return 0;
+        };
+        if !buf.is_null() {
+            unsafe { ptr::copy_nonoverlapping(name.as_ptr(), buf, name.len().min(cap)) };
+        }
+        name.len()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_surface_free(s: *mut TwSurface) {
+    if !s.is_null() {
+        let handle = unsafe { Box::from_raw(s) };
+        guard((), move || drop(handle));
+    }
 }

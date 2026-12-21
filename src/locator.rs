@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -24,7 +24,7 @@ pub const TW_LOCATE_NOT_FOUND: i32 = 2;
 pub const TW_LOCATE_IDLE: i32 = 3;
 
 const MAX_RADIUS: i32 = 100;
-const STACK_SIZE: usize = 16 * 1024 * 1024;
+pub(crate) const STACK_SIZE: usize = 16 * 1024 * 1024;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -75,15 +75,13 @@ pub struct Locator {
     thread: Mutex<Option<JoinHandle<()>>>,
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Locator {
     pub fn new(options: LocatorOptions) -> Result<Self, String> {
-        let seed = crate::config::vanilla_seed(&options.seed)
-            .and_then(|text| text.parse::<i64>().ok())
-            .ok_or_else(|| format!("seed is empty: {:?}", options.seed))?;
+        let seed = seed_number(&options.seed)?;
         let worldgen = absolute(&options.worldgen_data, "worldgen_data")?;
         let structures = absolute(&options.structure_data, "structure_data")?;
         let threads = options.threads.unwrap_or(2).clamp(1, 8);
@@ -171,7 +169,13 @@ impl Locator {
     }
 }
 
-fn absolute(path: &str, name: &str) -> Result<PathBuf, String> {
+pub(crate) fn seed_number(seed: &str) -> Result<i64, String> {
+    crate::config::vanilla_seed(seed)
+        .and_then(|text| text.parse::<i64>().ok())
+        .ok_or_else(|| format!("seed is empty: {seed:?}"))
+}
+
+pub(crate) fn absolute(path: &str, name: &str) -> Result<PathBuf, String> {
     let path = PathBuf::from(path);
     if path.is_absolute() {
         Ok(path)
@@ -211,11 +215,19 @@ fn worker_thread(
 }
 
 fn prepare(worldgen: &PathBuf, structures: &PathBuf, threads: usize) -> Result<rayon::ThreadPool, String> {
-    steel_core::bootstrap::init_globals();
-    steel_worldgen::data::install(worldgen)
-        .map_err(|error| format!("invalid worldgen data in {}: {error}", worldgen.display()))?;
+    install_worldgen(worldgen)?;
     steel_registry::structure_data::install(structures)
         .map_err(|error| format!("invalid structure data in {}: {error}", structures.display()))?;
+    thread_pool(threads)
+}
+
+pub(crate) fn install_worldgen(worldgen: &Path) -> Result<(), String> {
+    steel_core::bootstrap::init_globals();
+    steel_worldgen::data::install(worldgen)
+        .map_err(|error| format!("invalid worldgen data in {}: {error}", worldgen.display()))
+}
+
+pub(crate) fn thread_pool(threads: usize) -> Result<rayon::ThreadPool, String> {
     rayon::ThreadPoolBuilder::new()
         .num_threads(threads)
         .stack_size(STACK_SIZE)

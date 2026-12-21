@@ -1330,7 +1330,7 @@ dependencies = [
 [[package]]
 name = "steel-core"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/torch-client/SteelMC?rev=a9d9dfa927cb243877c9e2cabba8d2a82a8f008d#a9d9dfa927cb243877c9e2cabba8d2a82a8f008d"
+source = "git+https://github.com/torch-client/SteelMC?rev=f67d93f1a6ddc0a39674825ac71a7e46c635854e#f67d93f1a6ddc0a39674825ac71a7e46c635854e"
 dependencies = [
  "arc-swap",
  "base64",
@@ -1379,7 +1379,7 @@ dependencies = [
 [[package]]
 name = "steel-crypto"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/torch-client/SteelMC?rev=a9d9dfa927cb243877c9e2cabba8d2a82a8f008d#a9d9dfa927cb243877c9e2cabba8d2a82a8f008d"
+source = "git+https://github.com/torch-client/SteelMC?rev=f67d93f1a6ddc0a39674825ac71a7e46c635854e#f67d93f1a6ddc0a39674825ac71a7e46c635854e"
 dependencies = [
  "log",
  "rand 0.10.4",
@@ -1391,7 +1391,7 @@ dependencies = [
 [[package]]
 name = "steel-login"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/torch-client/SteelMC?rev=a9d9dfa927cb243877c9e2cabba8d2a82a8f008d#a9d9dfa927cb243877c9e2cabba8d2a82a8f008d"
+source = "git+https://github.com/torch-client/SteelMC?rev=f67d93f1a6ddc0a39674825ac71a7e46c635854e#f67d93f1a6ddc0a39674825ac71a7e46c635854e"
 dependencies = [
  "base64",
  "crossbeam",
@@ -1415,7 +1415,7 @@ dependencies = [
 [[package]]
 name = "steel-macros"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/torch-client/SteelMC?rev=a9d9dfa927cb243877c9e2cabba8d2a82a8f008d#a9d9dfa927cb243877c9e2cabba8d2a82a8f008d"
+source = "git+https://github.com/torch-client/SteelMC?rev=f67d93f1a6ddc0a39674825ac71a7e46c635854e#f67d93f1a6ddc0a39674825ac71a7e46c635854e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1425,7 +1425,7 @@ dependencies = [
 [[package]]
 name = "steel-math"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/torch-client/SteelMC?rev=a9d9dfa927cb243877c9e2cabba8d2a82a8f008d#a9d9dfa927cb243877c9e2cabba8d2a82a8f008d"
+source = "git+https://github.com/torch-client/SteelMC?rev=f67d93f1a6ddc0a39674825ac71a7e46c635854e#f67d93f1a6ddc0a39674825ac71a7e46c635854e"
 dependencies = [
  "glam",
 ]
@@ -1433,7 +1433,7 @@ dependencies = [
 [[package]]
 name = "steel-protocol"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/torch-client/SteelMC?rev=a9d9dfa927cb243877c9e2cabba8d2a82a8f008d#a9d9dfa927cb243877c9e2cabba8d2a82a8f008d"
+source = "git+https://github.com/torch-client/SteelMC?rev=f67d93f1a6ddc0a39674825ac71a7e46c635854e#f67d93f1a6ddc0a39674825ac71a7e46c635854e"
 dependencies = [
  "aes",
  "cfb8",
@@ -1458,7 +1458,7 @@ dependencies = [
 [[package]]
 name = "steel-registry"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/torch-client/SteelMC?rev=a9d9dfa927cb243877c9e2cabba8d2a82a8f008d#a9d9dfa927cb243877c9e2cabba8d2a82a8f008d"
+source = "git+https://github.com/torch-client/SteelMC?rev=f67d93f1a6ddc0a39674825ac71a7e46c635854e#f67d93f1a6ddc0a39674825ac71a7e46c635854e"
 dependencies = [
  "arc-swap",
  "bitflags",
@@ -1485,7 +1485,7 @@ dependencies = [
 [[package]]
 name = "steel-utils"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/torch-client/SteelMC?rev=a9d9dfa927cb243877c9e2cabba8d2a82a8f008d#a9d9dfa927cb243877c9e2cabba8d2a82a8f008d"
+source = "git+https://github.com/torch-client/SteelMC?rev=f67d93f1a6ddc0a39674825ac71a7e46c635854e#f67d93f1a6ddc0a39674825ac71a7e46c635854e"
 dependencies = [
  "bitflags",
  "chrono",
@@ -1520,7 +1520,7 @@ dependencies = [
 [[package]]
 name = "steel-worldgen"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/torch-client/SteelMC?rev=a9d9dfa927cb243877c9e2cabba8d2a82a8f008d#a9d9dfa927cb243877c9e2cabba8d2a82a8f008d"
+source = "git+https://github.com/torch-client/SteelMC?rev=f67d93f1a6ddc0a39674825ac71a7e46c635854e#f67d93f1a6ddc0a39674825ac71a7e46c635854e"
 dependencies = [
  "glam",
  "proc-macro2",

@@ -13,14 +13,14 @@ name = "torch_world"
 crate-type = ["cdylib"]
 
 [dependencies]
-steel-core = { git = "https://github.com/torch-client/SteelMC", rev = "a9d9dfa927cb243877c9e2cabba8d2a82a8f008d", default-features = false, features = [
+steel-core = { git = "https://github.com/torch-client/SteelMC", rev = "f67d93f1a6ddc0a39674825ac71a7e46c635854e", default-features = false, features = [
     "external-worldgen-data",
     "external-structure-data",
 ] }
-steel-login = { git = "https://github.com/torch-client/SteelMC", rev = "a9d9dfa927cb243877c9e2cabba8d2a82a8f008d", default-features = false }
-steel-registry = { git = "https://github.com/torch-client/SteelMC", rev = "a9d9dfa927cb243877c9e2cabba8d2a82a8f008d", default-features = false }
-steel-utils = { git = "https://github.com/torch-client/SteelMC", rev = "a9d9dfa927cb243877c9e2cabba8d2a82a8f008d", default-features = false }
-steel-worldgen = { git = "https://github.com/torch-client/SteelMC", rev = "a9d9dfa927cb243877c9e2cabba8d2a82a8f008d", default-features = false }
+steel-login = { git = "https://github.com/torch-client/SteelMC", rev = "f67d93f1a6ddc0a39674825ac71a7e46c635854e", default-features = false }
+steel-registry = { git = "https://github.com/torch-client/SteelMC", rev = "f67d93f1a6ddc0a39674825ac71a7e46c635854e", default-features = false }
+steel-utils = { git = "https://github.com/torch-client/SteelMC", rev = "f67d93f1a6ddc0a39674825ac71a7e46c635854e", default-features = false }
+steel-worldgen = { git = "https://github.com/torch-client/SteelMC", rev = "f67d93f1a6ddc0a39674825ac71a7e46c635854e", default-features = false }
 
 tokio = { version = "1.53.1", features = [
     "macros",

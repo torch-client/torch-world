@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#define TW_ABI_VERSION 4
+#define TW_ABI_VERSION 5
 
 uint32_t tw_abi_version(void);
 
@@ -82,6 +82,34 @@ void tw_locate_cancel(TwLocator *l);
 size_t tw_locator_error(TwLocator *l, uint8_t *buf, size_t cap);
 
 void tw_locator_free(TwLocator *l);
+
+typedef struct TwSurface TwSurface;
+
+typedef struct {
+    int16_t height;
+    uint16_t biome;
+} TwSurfacePoint;
+
+typedef struct {
+    int32_t x;
+    int32_t z;
+    uint32_t step;
+    uint32_t size;
+} TwSurfaceTile;
+
+TwSurface *tw_surface_new(const uint8_t *options_json, size_t len);
+
+int32_t tw_surface_request(const TwSurface *s, int32_t x, int32_t z, uint32_t step,
+                           uint32_t size);
+
+int32_t tw_surface_poll(const TwSurface *s, TwSurfaceTile *tile, TwSurfacePoint *out,
+                        size_t cap);
+
+size_t tw_surface_error(const TwSurface *s, uint8_t *buf, size_t cap);
+
+size_t tw_surface_biome(const TwSurface *s, uint32_t id, uint8_t *buf, size_t cap);
+
+void tw_surface_free(TwSurface *s);
 
 #ifdef __cplusplus
 }
