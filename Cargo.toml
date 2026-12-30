@@ -13,14 +13,14 @@ name = "torch_world"
 crate-type = ["cdylib"]
 
 [dependencies]
-steel-core = { git = "https://github.com/torch-client/SteelMC", rev = "f67d93f1a6ddc0a39674825ac71a7e46c635854e", default-features = false, features = [
+steel-core = { git = "https://github.com/torch-client/SteelMC", rev = "51f4490b3d82fb2fa27ed830ba371b0ad5b43919", default-features = false, features = [
     "external-worldgen-data",
     "external-structure-data",
 ] }
-steel-login = { git = "https://github.com/torch-client/SteelMC", rev = "f67d93f1a6ddc0a39674825ac71a7e46c635854e", default-features = false }
-steel-registry = { git = "https://github.com/torch-client/SteelMC", rev = "f67d93f1a6ddc0a39674825ac71a7e46c635854e", default-features = false }
-steel-utils = { git = "https://github.com/torch-client/SteelMC", rev = "f67d93f1a6ddc0a39674825ac71a7e46c635854e", default-features = false }
-steel-worldgen = { git = "https://github.com/torch-client/SteelMC", rev = "f67d93f1a6ddc0a39674825ac71a7e46c635854e", default-features = false }
+steel-login = { git = "https://github.com/torch-client/SteelMC", rev = "51f4490b3d82fb2fa27ed830ba371b0ad5b43919", default-features = false }
+steel-registry = { git = "https://github.com/torch-client/SteelMC", rev = "51f4490b3d82fb2fa27ed830ba371b0ad5b43919", default-features = false }
+steel-utils = { git = "https://github.com/torch-client/SteelMC", rev = "51f4490b3d82fb2fa27ed830ba371b0ad5b43919", default-features = false }
+steel-worldgen = { git = "https://github.com/torch-client/SteelMC", rev = "51f4490b3d82fb2fa27ed830ba371b0ad5b43919", default-features = false }
 
 tokio = { version = "1.53.1", features = [
     "macros",
@@ -44,6 +44,11 @@ text_components = { git = "https://github.com/Steel-Foundation/TextComponents.gi
     "nbt",
     "serde",
 ] }
+
+[target.'cfg(not(any(target_family = "wasm", target_os = "android")))'.dependencies]
+steel-login = { git = "https://github.com/torch-client/SteelMC", rev = "51f4490b3d82fb2fa27ed830ba371b0ad5b43919", default-features = false, features = ["encryption"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [profile.release]
 panic = "unwind"

@@ -29,6 +29,8 @@ pub struct WorldOptions {
     pub simulation_distance: Option<u32>,
     #[serde(default)]
     pub player_name: Option<String>,
+    #[serde(default)]
+    pub level_name: Option<String>,
 
     #[serde(default)]
     pub threads: Option<usize>,
@@ -58,6 +60,10 @@ const MIN_DISTANCE: u32 = 2;
 const MAX_DISTANCE: u32 = 32;
 const DEFAULT_DISTANCE: u32 = 10;
 
+const MAX_PLAYERS: u32 = 8;
+
+const HARDCORE: &str = "hardcore";
+
 impl WorldOptions {
     pub fn parse(json: &[u8]) -> Result<Self, String> {
         serde_json::from_slice(json).map_err(|error| error.to_string())
@@ -68,7 +74,39 @@ impl WorldOptions {
         path.is_absolute().then(|| path.to_path_buf())
     }
 
+    pub fn host_name(&self) -> Option<&str> {
+        self.player_name.as_deref().filter(|name| !name.is_empty())
+    }
+
+    pub fn commands_allowed(&self) -> bool {
+        self.allow_commands.unwrap_or(false)
+    }
+
+    pub fn is_hardcore(&self) -> bool {
+        self.game_mode.as_deref() == Some(HARDCORE)
+    }
+
+    pub fn motd(&self) -> String {
+        let level_name = self
+            .level_name
+            .clone()
+            .filter(|name| !name.is_empty())
+            .or_else(|| {
+                let folder = Path::new(&self.save_path).file_name()?;
+                Some(folder.to_string_lossy().into_owned())
+            })
+            .unwrap_or_default();
+        match self.host_name() {
+            Some(host) => format!("{host} - {level_name}"),
+            None => level_name,
+        }
+    }
+
     pub fn resolve(self) -> Result<Settings, String> {
+        let motd = self.motd();
+        let allow_commands = self.commands_allowed();
+        let player_name = self.host_name().map(str::to_owned);
+        let hardcore = self.is_hardcore();
         let save_path = self
             .absolute_save_path()
             .ok_or_else(|| format!("save_path must be absolute: {:?}", self.save_path))?;
@@ -91,10 +129,9 @@ impl WorldOptions {
             Some(path) => return Err(format!("structure_data must be absolute: {path:?}")),
         };
 
-        let (game_mode, hardcore) = match self.game_mode.as_deref() {
-            None | Some("survival") => (GameType::Survival, false),
-            Some("creative") => (GameType::Creative, false),
-            Some("hardcore") => (GameType::Survival, true),
+        let game_mode = match self.game_mode.as_deref() {
+            None | Some("survival" | HARDCORE) => GameType::Survival,
+            Some("creative") => GameType::Creative,
             Some(other) => return Err(format!("unknown game_mode {other:?}")),
         };
         let mut difficulty = match self.difficulty.as_deref() {
@@ -132,7 +169,7 @@ impl WorldOptions {
 
         let threads = self.threads.filter(|&n| n > 0);
         let runtime = RuntimeConfig {
-            max_players: 1,
+            max_players: MAX_PLAYERS,
             view_distance: view_distance as u8,
             simulation_distance: simulation_distance as u8,
             online_mode: false,
@@ -142,7 +179,7 @@ impl WorldOptions {
             encryption: false,
 
             allow_flight: true,
-            motd: String::new(),
+            motd,
             use_favicon: false,
             favicon: String::new(),
             enforce_secure_chat: false,
@@ -187,8 +224,8 @@ impl WorldOptions {
             runtime,
             worlds,
             game_rules,
-            allow_commands: self.allow_commands.unwrap_or(false),
-            player_name: self.player_name.filter(|name| !name.is_empty()),
+            allow_commands,
+            player_name,
             runtime_threads: threads,
         })
     }

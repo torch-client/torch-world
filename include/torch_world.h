@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#define TW_ABI_VERSION 5
+#define TW_ABI_VERSION 6
 
 uint32_t tw_abi_version(void);
 
@@ -41,6 +41,23 @@ intptr_t tw_read(TwWorld *w, uint8_t *buf, size_t cap, uint32_t timeout_ms);
 void tw_set_paused(TwWorld *w, bool paused);
 
 void tw_save(TwWorld *w);
+
+#define TW_LAN_INVALID (-1)
+#define TW_LAN_PORT_UNAVAILABLE (-2)
+
+typedef struct {
+    int32_t port;
+    uint8_t guest_commands;
+    uint8_t force_game_mode;
+} TwLanStatus;
+
+int32_t tw_lan_open(TwWorld *w, uint16_t port);
+
+void tw_lan_close(TwWorld *w);
+
+void tw_lan_set(TwWorld *w, bool guest_commands, bool force_game_mode);
+
+int32_t tw_lan_status(TwWorld *w, TwLanStatus *out);
 
 void tw_stop(TwWorld *w);
 

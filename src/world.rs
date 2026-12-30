@@ -9,7 +9,7 @@ use std::thread::{self, JoinHandle};
 use steel_core::command::CommandRegistry;
 use steel_core::permission::{PermissionGroupManager, PermissionGroupsConfig, PermissionSubjectState};
 use steel_core::server::{PLAYER_SPAWN_SIZE_CHUNKS, Server, SpawnProgress};
-use steel_login::{JavaTcpClient, ServerConnectionSession, offline_uuid};
+use steel_login::{JavaTcpClient, LoginPolicy, ServerConnectionSession, offline_uuid};
 use steel_registry::REGISTRY;
 use steel_registry::game_rules::{GameRuleType, GameRuleValue};
 use steel_utils::Identifier;
@@ -23,6 +23,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::config::{Settings, WorldOptions};
+use crate::lan::Lan;
 use crate::logger;
 use crate::pipe::Pipe;
 
@@ -33,7 +34,9 @@ pub const TW_STOPPING: u32 = 3;
 pub const TW_STOPPED: u32 = 4;
 pub const TW_FAILED: u32 = 5;
 
+const DEFAULT_GROUP: &str = "default";
 const OP_GROUP: &str = "op";
+const SEED_PERMISSION: &str = "minecraft.command.seed";
 
 pub struct World {
     shared: Arc<Shared>,
@@ -49,6 +52,7 @@ struct Shared {
     cancel: CancellationToken,
     stop_requested: AtomicBool,
     pipe: Arc<Pipe>,
+    lan: Arc<Lan>,
 }
 
 struct Control {
@@ -63,7 +67,7 @@ pub struct Status {
     pub chunks_total: u32,
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -106,6 +110,7 @@ impl World {
             cancel: CancellationToken::new(),
             stop_requested: AtomicBool::new(false),
             pipe: Arc::new(Pipe::default()),
+            lan: Arc::new(Lan::new(&options)),
         });
 
         let thread_shared = Arc::clone(&shared);
@@ -149,6 +154,10 @@ impl World {
 
     pub fn pipe(&self) -> &Pipe {
         &self.shared.pipe
+    }
+
+    pub fn lan(&self) -> &Lan {
+        &self.shared.lan
     }
 
     pub fn set_paused(&self, paused: bool) {
@@ -327,6 +336,9 @@ async fn run_world(shared: Arc<Shared>, chunk_runtime: Arc<Runtime>, settings: S
     }
 
     let mut groups = PermissionGroupsConfig::default();
+    if let Some(everyone) = groups.groups.get_mut(DEFAULT_GROUP) {
+        everyone.allow.push(SEED_PERMISSION.to_owned());
+    }
     if settings.allow_commands && settings.player_name.is_none() {
         log::warn!("allow_commands without player_name: granting operator permissions to everyone");
         groups.default_groups.push(OP_GROUP.to_owned());
@@ -340,13 +352,19 @@ async fn run_world(shared: Arc<Shared>, chunk_runtime: Arc<Runtime>, settings: S
         }
     };
 
+    let mut commands = CommandRegistry::new();
+    if let Err(error) = shared.lan.register_commands(&mut commands) {
+        shared.fail(format!("failed to register the LAN commands: {error}"));
+        return;
+    }
+
     let server = match Server::new_with_commands(
         chunk_runtime,
         cancel.clone(),
         settings.runtime,
         settings.worlds,
         permission_groups,
-        CommandRegistry::new(),
+        commands,
     )
     .await
     {
@@ -359,6 +377,8 @@ async fn run_world(shared: Arc<Shared>, chunk_runtime: Arc<Runtime>, settings: S
 
     apply_game_rules(&server, &settings.game_rules);
     if let Some(name) = &settings.player_name {
+        server.set_singleplayer_owner(offline_uuid(name));
+        server.use_saved_permissions_only_for(offline_uuid(name)).await;
         set_operator(&server, name, settings.allow_commands).await;
     }
 
@@ -402,6 +422,7 @@ async fn serve(shared: &Arc<Shared>, server: &Arc<Server>) {
         control.server = Some(Arc::clone(server));
     }
 
+    let connection_session = Arc::new(ServerConnectionSession::default());
     let (read, write) = shared.pipe.server_halves();
     let (client, outgoing, reader) = JavaTcpClient::from_transport(
         Box::new(read),
@@ -410,15 +431,18 @@ async fn serve(shared: &Arc<Shared>, server: &Arc<Server>) {
         0,
         cancel.child_token(),
         Arc::clone(server),
-        Arc::new(ServerConnectionSession::default()),
+        Arc::clone(&connection_session),
         task_tracker.clone(),
     );
-    let client = Arc::new(client);
+    let client = Arc::new(client.with_login_policy(LoginPolicy::Memory));
     client.start_outgoing_packet_task(outgoing);
     client.start_incoming_packet_task(reader);
 
     drop(client);
 
+    shared
+        .lan
+        .attach(server, &task_tracker, &connection_session, &cancel);
     shared.advance(TW_READY);
     log::info!("World ready");
 
@@ -430,6 +454,7 @@ async fn serve(shared: &Arc<Shared>, server: &Arc<Server>) {
         shared.fail(reason);
     }
     lock(&shared.control).server = None;
+    shared.lan.shutdown();
 
     if let Err(error) = tick_loop.await {
         log::error!("Tick loop task failed: {error}");

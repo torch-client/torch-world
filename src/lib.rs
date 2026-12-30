@@ -1,7 +1,11 @@
 mod config;
+#[cfg_attr(target_family = "wasm", path = "lan_wasm.rs")]
+mod lan;
 mod locator;
 mod logger;
 mod pipe;
+#[cfg(not(any(target_family = "wasm", target_os = "android")))]
+mod session_check;
 mod surface;
 mod world;
 
@@ -15,7 +19,10 @@ use locator::{Locator, LocatorOptions};
 use surface::{Poll, Surface, SurfaceOptions, TwSurfacePoint, TwSurfaceTile};
 use world::World;
 
-pub const TW_ABI_VERSION: u32 = 5;
+pub const TW_ABI_VERSION: u32 = 6;
+
+pub const TW_LAN_INVALID: i32 = -1;
+pub const TW_LAN_PORT_UNAVAILABLE: i32 = -2;
 
 pub struct TwWorld(World);
 
@@ -24,6 +31,13 @@ pub struct TwStatus {
     pub state: u32,
     pub chunks_done: u32,
     pub chunks_total: u32,
+}
+
+#[repr(C)]
+pub struct TwLanStatus {
+    pub port: i32,
+    pub guest_commands: u8,
+    pub force_game_mode: u8,
 }
 
 fn guard<R>(fallback: R, f: impl FnOnce() -> R) -> R {
@@ -176,6 +190,49 @@ pub unsafe extern "C" fn tw_save(w: *mut TwWorld) {
             world.save();
         }
     });
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_lan_open(w: *mut TwWorld, port: u16) -> i32 {
+    guard(TW_LAN_INVALID, || {
+        let Some(world) = (unsafe { world(w) }) else {
+            return TW_LAN_INVALID;
+        };
+        world.lan().open_port(port)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_lan_close(w: *mut TwWorld) {
+    guard((), || {
+        if let Some(world) = unsafe { world(w) } {
+            world.lan().close();
+        }
+    });
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_lan_set(w: *mut TwWorld, guest_commands: bool, force_game_mode: bool) {
+    guard((), || {
+        if let Some(world) = unsafe { world(w) } {
+            world.lan().set(guest_commands, force_game_mode);
+        }
+    });
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tw_lan_status(w: *mut TwWorld, out: *mut TwLanStatus) -> i32 {
+    guard(-1, || {
+        let Some(world) = (unsafe { world(w) }) else {
+            return -1;
+        };
+        if out.is_null() {
+            return -1;
+        }
+        let status = world.lan().status();
+        unsafe { out.write(status) };
+        0
+    })
 }
 
 #[unsafe(no_mangle)]
